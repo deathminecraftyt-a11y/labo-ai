@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import CapCutLab from "./CapCutLab";
 
 type Entry = { id: string; ts: number; task: string; agent: string; variant: "A" | "B"; status: "envoyée (démo)" | "réussie" | "erreur"; durationMs?: number; tools?: string; rating?: 1 | -1; comment?: string };
 const KEY = "lab-journal-v1", POS = "lab-chat-pos-v1", CONSENT = "lab-consent-v1";
@@ -106,7 +107,7 @@ export default function LabShell() {
             <button onClick={() => setChooseWorld(false)} className={btn}>Annuler</button>
           </div>
         )}
-        {["Espaces", "Library", "Modèles", "Connecteurs", "Amélioration", "Paramètres", "Documentation"].map((t) => (
+        {["Espaces", "CapCut Templates", "Library", "Modèles", "Connecteurs", "Amélioration", "Paramètres", "Documentation"].map((t) => (
           <button key={t} onClick={() => setTab(t)} className={btn + (tab === t ? " bg-blue-100 dark:bg-white/15 font-semibold" : "")}>{t}</button>
         ))}
         {tab === "Modèles" && MODELS.map((m) => <div key={m} className="px-3 py-2 text-sm border rounded-lg">{m}<span className="block text-xs opacity-60">Normal · Ultra · Max</span></div>)}
@@ -158,8 +159,12 @@ export default function LabShell() {
         )}
       </aside>
       <section className="flex-1 relative min-w-0">
-        <iframe title="Monde virtuel des agents" src="/office" className="absolute inset-0 w-full h-full border-0" />
-        <div style={pos ? { left: pos.x, top: pos.y } : { right: 12, bottom: 12 }} className="fixed z-50 w-[280px] max-w-[86vw] rounded-2xl shadow-xl border bg-white dark:bg-[#151E32] p-2">
+        {tab === "CapCut Templates" ? (
+          <CapCutLab />
+        ) : (
+          <iframe title="Monde virtuel des agents" src="/office" className="absolute inset-0 w-full h-full border-0" />
+        )}
+        <div style={{ ...(pos ? { left: pos.x, top: pos.y } : { right: 12, bottom: 12 }), display: tab === "CapCut Templates" ? "none" : undefined }} className="fixed z-50 w-[280px] max-w-[86vw] rounded-2xl shadow-xl border bg-white dark:bg-[#151E32] p-2">
           <div onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} className="cursor-move touch-none text-xs font-semibold px-1 pb-1 select-none">⠿ Parler aux agents (déplaçable)</div>
           <div className="flex gap-2">
             <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendTask()} placeholder="Donner une tâche…" className="flex-1 min-w-0 border rounded-full px-3 py-2 text-sm" />
