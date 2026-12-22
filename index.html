@@ -18,6 +18,7 @@
     <button class="btn primary" id="newChat">＋ Nouvelle conversation</button>
     <nav>
       <button data-view="accueil" class="nav active">💬 Accueil</button>
+      <button data-view="monde" class="nav">🌍 Monde du Labo</button>
       <button data-view="modeles" class="nav">✦ Modèles</button>
       <button data-view="library" class="nav">▦ Library</button>
       <button data-view="connecteurs" class="nav">⛓ Connecteurs</button>
@@ -53,6 +54,20 @@
       <small class="note">Réponses de démonstration générées localement dans ton navigateur. Aucun appel réseau, aucune clé, aucun modèle.</small>
     </section>
 
+    
+    <section id="view-monde" class="view">
+      <h2>🌍 Monde du Labo</h2>
+      <p class="muted">Explore l'espace Labo : déplace ton avatar (flèches, ZQSD/WASD, pavé tactile ou glisser), approche un bâtiment puis entre dedans. Démo 100 % locale, aucun serveur.</p>
+      <div class="world-wrap">
+        <canvas id="world" width="880" height="560" tabindex="0" aria-label="Monde du Labo explorable"></canvas>
+        <div class="world-hud"><span id="zoneLabel">Place centrale</span><button id="enterBtn" class="btn primary" disabled>Entrer</button></div>
+      </div>
+      <div class="pad" aria-label="Pavé de déplacement">
+        <span></span><button data-dir="up" aria-label="Haut">▲</button><span></span>
+        <button data-dir="left" aria-label="Gauche">◀</button><button data-dir="down" aria-label="Bas">▼</button><button data-dir="right" aria-label="Droite">▶</button>
+      </div>
+      <div class="grid" id="zones"></div>
+    </section>
     <section id="view-modeles" class="view"><h2>Modèles Quantum</h2><div class="grid" id="models"></div>
       <h3>Efforts</h3><div class="grid" id="efforts"></div></section>
     <section id="view-library" class="view"><h2>Library</h2><div class="grid" id="library"></div></section>
@@ -68,6 +83,7 @@
     </section>
   </main>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>
