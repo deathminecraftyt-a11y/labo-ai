@@ -9,6 +9,7 @@ export default function LabShell() {
   const [tab, setTab] = useState("Espaces");
   const [chooseWorld, setChooseWorld] = useState(false);
   const [world, setWorld] = useState(1);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [consent, setConsent] = useState(false);
   const [variant, setVariant] = useState<"A" | "B">("A");
@@ -19,7 +20,7 @@ export default function LabShell() {
   const drag = useRef<{ dx: number; dy: number } | null>(null);
 
   useEffect(() => {
-    try { setEntries(JSON.parse(localStorage.getItem(KEY) || "[]")); setConsent(localStorage.getItem(CONSENT) === "1"); const p = localStorage.getItem(POS); if (p) setPos(JSON.parse(p)); } catch {}
+    try { localStorage.setItem("hermes3d:onboarding:completed", "1"); setEntries(JSON.parse(localStorage.getItem(KEY) || "[]")); setConsent(localStorage.getItem(CONSENT) === "1"); const p = localStorage.getItem(POS); if (p) setPos(JSON.parse(p)); } catch {}
   }, []);
   const save = (e: Entry[]) => { setEntries(e); localStorage.setItem(KEY, JSON.stringify(e)); };
   const metrics = useMemo(() => {
@@ -47,7 +48,8 @@ export default function LabShell() {
   const btn = "w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-blue-50 dark:hover:bg-white/10 min-h-[40px]";
   return (
     <div className="flex h-full w-full">
-      <aside className="w-[46vw] sm:w-[300px] shrink-0 border-r overflow-y-auto p-3 space-y-2 bg-white dark:bg-[#0F1624]">
+      <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu contrôle" className="sm:hidden fixed top-2 left-2 z-[60] rounded-full bg-[#1D4ED8] text-white w-11 h-11">☰</button>
+      <aside className={`${menuOpen ? "flex" : "hidden"} sm:flex flex-col w-[78vw] sm:w-[300px] shrink-0 border-r overflow-y-auto p-3 space-y-2 bg-white dark:bg-[#0F1624] absolute sm:static z-50 h-full`}>
         <button onClick={() => setChooseWorld(true)} className={btn + " bg-[#1D4ED8] text-white font-semibold"}>+ New Space</button>
         {chooseWorld && (
           <div className="border rounded-2xl p-3 space-y-2 bg-blue-50 dark:bg-white/10" role="dialog" aria-label="Choisir un monde">
