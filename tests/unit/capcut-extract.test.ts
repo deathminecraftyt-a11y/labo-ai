@@ -37,6 +37,18 @@ describe("capcut extract", () => {
     expect(isAllowedVideoUrl("https://169.254.169.254/latest/meta-data")).toBe(false);
     expect(isAllowedVideoUrl("https://v16-capcutcdn.com/a.mp4")).toBe(true);
   });
+  it("trouve la vraie vidéo CapCut régionale sans extension (régression 2026-12-23)", () => {
+    // Forme réelle observée sur capcut.com/template-detail : CDN régional
+    // capcutcdn-us.com, pas d'extension .mp4, mime_type=video_mp4.
+    const real = `<meta property="og:video:url" content="https://v16-capcut.capcutcdn-us.com/abc/def/video/tos/useast5/x/?a=3006&amp;mime_type=video_mp4&amp;rc=xyz">
+    <video src="https://v16-capcut.capcutcdn-us.com/abc/def/video/tos/useast5/x/?a=3006&amp;mime_type=video_mp4&amp;rc=xyz"></video>`;
+    const v = extractVideoUrls(real);
+    expect(v.length).toBe(1);
+    expect(v[0]).toContain("v16-capcut.capcutcdn-us.com");
+    expect(v[0]).toContain("mime_type=video_mp4");
+    expect(isAllowedVideoUrl("https://v16-capcut.capcutcdn-us.com/x")).toBe(true);
+    expect(isAllowedVideoUrl("https://capcutcdn-us.com.evil.example/x")).toBe(false);
+  });
   it("lit le titre", () => {
     expect(extractTitle(PAGE)).toBe("Edit Anime & Shake");
   });

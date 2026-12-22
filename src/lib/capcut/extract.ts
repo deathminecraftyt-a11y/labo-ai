@@ -3,16 +3,11 @@
 // seules les pages publiques sont lues, côté serveur du site.
 
 const CAPCUT_HOSTS = ["capcut.com", "www.capcut.com"];
-// Hôtes vidéo acceptés pour le proxy d'analyse (aperçus publics CapCut/TikTok CDN).
-const VIDEO_HOST_SUFFIXES = [
-  "capcut.com",
-  "capcutcdn.com",
-  "tiktokcdn.com",
-  "tiktokcdn-us.com",
-  "tiktokv.com",
-  "byteoversea.com",
-  "ibytedtos.com",
-];
+// Hôtes vidéo acceptés pour l'analyse (aperçus publics CapCut/TikTok CDN).
+// Les CDN CapCut sont régionaux : v16-capcut.capcutcdn-us.com, capcutcdn-eu.com…
+// (l'ancien allowlist sans suffixe régional rejetait toutes les vraies vidéos).
+const VIDEO_HOST_RE =
+  /(?:^|[.-])(?:capcut\.com|capcutcdn(?:-[a-z]{2,})?\.com|tiktokcdn(?:-[a-z]{2,})?\.com|tiktokv\.com|byteoversea\.com|ibytedtos\.com)$/;
 
 export function isCapCutPageUrl(raw: string): boolean {
   try {
@@ -26,13 +21,7 @@ export function isCapCutPageUrl(raw: string): boolean {
 export function isAllowedVideoUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
-    if (u.protocol !== "https:") return false;
-    return VIDEO_HOST_SUFFIXES.some(
-      (s) =>
-        u.hostname === s ||
-        u.hostname.endsWith("." + s) ||
-        u.hostname.endsWith("-" + s),
-    );
+    return u.protocol === "https:" && VIDEO_HOST_RE.test(u.hostname);
   } catch {
     return false;
   }
@@ -41,6 +30,7 @@ export function isAllowedVideoUrl(raw: string): boolean {
 const unescapeHtml = (s: string) =>
   s
     .replace(/&amp;/g, "&")
+    .replace(/\\u0026/gi, "&")
     .replace(/\\u002F/gi, "/")
     .replace(/\\\//g, "/")
     .replace(/&quot;/g, '"');
@@ -77,7 +67,12 @@ export function extractVideoUrls(html: string, max = 5): string[] {
     /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:video(?::url|:secure_url)?|twitter:player:stream)["']/gi,
   ))
     push(m[1]);
+  // <video src="…"> de la page template (aperçu réel, souvent sans .mp4).
+  for (const m of text.matchAll(/<video[^>]+src=["']([^"']+)["']/gi)) push(m[1]);
   for (const m of text.matchAll(/https:\/\/[^\s"'<>\\]+?\.(?:mp4|m3u8)(?:\?[^\s"'<>\\]*)?/gi))
+    push(m[0]);
+  // URLs CDN sans extension : …/video/tos/…/?mime_type=video_mp4&…
+  for (const m of text.matchAll(/https:\/\/[^\s"'<>\\]+?mime_type=video_mp4[^\s"'<>\\]*/gi))
     push(m[0]);
   return found;
 }
