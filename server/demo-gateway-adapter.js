@@ -119,7 +119,8 @@ function buildDemoReply(agent, message) {
 async function handleMethod(method, params, id, sendEvent) {
   const p = params || {};
 
-  switch (method) {
+  if (["agents.create","agents.update","agents.delete","agents.files.set","agents.files.get","config.set","config.patch","exec.approvals.set","exec.approval.resolve","sessions.reset","sessions.patch"].includes(method)) return resErr(id, "unsupported_method", "Demo read-only: method disabled in public demo");
+    switch (method) {
     case "agents.list":
       return resOk(id, { defaultId: "demo-orchestrator", mainKey: MAIN_KEY, agents: agentListPayload() });
 
@@ -404,7 +405,7 @@ function startAdapter() {
     res.end("Hermes3D Demo Gateway Adapter\n");
   });
 
-  const wss = new WebSocketServer({ server: httpServer });
+  const wss = new WebSocketServer({ server: httpServer, maxPayload: 64 * 1024 });
   wss.on("connection", (ws) => {
     let connected = false;
     let globalSeq = 0;
@@ -486,7 +487,7 @@ function startAdapter() {
               },
               sessionDefaults: { mainKey: MAIN_KEY },
             },
-            auth: { role: "operator", scopes: ["operator.admin"] },
+            auth: { role: "demo", scopes: ["demo.read", "demo.chat"] },
             policy: { tickIntervalMs: 30000 },
           },
         });
