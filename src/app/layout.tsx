@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ResponsibilityGate from "@/components/lab/ResponsibilityGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +25,9 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <main className="h-screen w-screen overflow-hidden bg-background">{children}</main>
+        <main className="h-screen w-screen overflow-hidden bg-background">
+          <ResponsibilityGate>{children}</ResponsibilityGate>
+        </main>
       </body>
     </html>
   );
