@@ -23,7 +23,6 @@ describe("capcut extract", () => {
   it("trouve les templates connus, dédupliqués, capcut.com seulement", () => {
     expect(extractTemplateLinks(PAGE)).toEqual([
       "https://www.capcut.com/template-detail/anime-edit/123456",
-      "https://www.capcut.com/templates/velocity/789",
     ]);
   });
   it("trouve la vidéo d'aperçu og:video puis les mp4 du HTML", () => {

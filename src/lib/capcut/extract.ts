@@ -52,7 +52,9 @@ export function extractTemplateLinks(html: string, max = 20): string[] {
     /https:\/\/(?:www\.)?capcut\.com\/(?:template-detail|templates?)(?:\/[A-Za-z0-9\-_%]+)+(?:\?[^\s"'<>\\]*)?/g;
   for (const m of unescapeHtml(html).matchAll(re)) {
     const clean = m[0].split("?")[0];
-    if (/\/templates?$/.test(clean)) continue;
+    // Vrais templates seulement : les pages catégories (/template/social…)
+    // ne sont pas des vidéos à analyser.
+    if (!clean.includes("/template-detail/")) continue;
     found.add(clean);
     if (found.size >= max) break;
   }
