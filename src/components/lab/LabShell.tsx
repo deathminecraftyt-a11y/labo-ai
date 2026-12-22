@@ -1,0 +1,125 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+type Entry = { id: string; ts: number; task: string; agent: string; variant: "A" | "B"; status: "envoyée (démo)" | "réussie" | "erreur"; durationMs?: number; tools?: string; rating?: 1 | -1; comment?: string };
+const KEY = "lab-journal-v1", POS = "lab-chat-pos-v1", CONSENT = "lab-consent-v1";
+const MODELS = ["Nano", "Zénith 4.2", "K3 Pro", "Ultra", "Astra"];
+
+export default function LabShell() {
+  const [tab, setTab] = useState("Espaces");
+  const [chooseWorld, setChooseWorld] = useState(false);
+  const [world, setWorld] = useState(1);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [variant, setVariant] = useState<"A" | "B">("A");
+  const [promptA, setPromptA] = useState("Prompt A : tâche directe.");
+  const [promptB, setPromptB] = useState("Prompt B : planifier, vérifier, puis agir.");
+  const [task, setTask] = useState("");
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    try { setEntries(JSON.parse(localStorage.getItem(KEY) || "[]")); setConsent(localStorage.getItem(CONSENT) === "1"); const p = localStorage.getItem(POS); if (p) setPos(JSON.parse(p)); } catch {}
+  }, []);
+  const save = (e: Entry[]) => { setEntries(e); localStorage.setItem(KEY, JSON.stringify(e)); };
+  const metrics = useMemo(() => {
+    const done = entries.filter((e) => e.status !== "envoyée (démo)");
+    const ok = entries.filter((e) => e.status === "réussie").length;
+    const rated = entries.filter((e) => e.rating);
+    return { total: entries.length, success: done.length ? Math.round((ok / done.length) * 100) : 0, errors: entries.filter((e) => e.status === "erreur").length, avgMs: done.length ? Math.round(done.reduce((s, e) => s + (e.durationMs || 0), 0) / done.length) : 0, approval: rated.length ? Math.round((rated.filter((e) => e.rating === 1).length / rated.length) * 100) : 0, tools: entries.filter((e) => e.tools).length };
+  }, [entries]);
+
+  const sendTask = () => {
+    if (!task.trim()) return;
+    const e: Entry = { id: crypto.randomUUID(), ts: Date.now(), task: task.trim(), agent: "Agent démo", variant, status: "envoyée (démo)", tools: "MCP/Internet : non branchés (démo)" };
+    save([e, ...entries]); setTask("");
+  };
+  const patch = (id: string, p: Partial<Entry>) => save(entries.map((e) => (e.id === id ? { ...e, ...p } : e)));
+  const exportJsonl = () => {
+    if (!consent) { alert("Active d'abord le consentement : aucune donnée ne part sans accord."); return; }
+    const lines = entries.map((e) => JSON.stringify({ ...e, prompt: e.variant === "A" ? promptA : promptB })).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines], { type: "application/jsonl" })); a.download = "feedback-agents.jsonl"; a.click();
+  };
+  const onPointerDown = (ev: React.PointerEvent) => { const r = (ev.currentTarget as HTMLElement).parentElement!.getBoundingClientRect(); drag.current = { dx: ev.clientX - r.left, dy: ev.clientY - r.top }; (ev.target as HTMLElement).setPointerCapture(ev.pointerId); };
+  const onPointerMove = (ev: React.PointerEvent) => { if (!drag.current) return; const x = Math.max(0, Math.min(innerWidth - 280, ev.clientX - drag.current.dx)); const y = Math.max(0, Math.min(innerHeight - 90, ev.clientY - drag.current.dy)); setPos({ x, y }); };
+  const onPointerUp = () => { if (pos) localStorage.setItem(POS, JSON.stringify(pos)); drag.current = null; };
+
+  const btn = "w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-blue-50 dark:hover:bg-white/10 min-h-[40px]";
+  return (
+    <div className="flex h-full w-full">
+      <aside className="w-[46vw] sm:w-[300px] shrink-0 border-r overflow-y-auto p-3 space-y-2 bg-white dark:bg-[#0F1624]">
+        <button onClick={() => setChooseWorld(true)} className={btn + " bg-[#1D4ED8] text-white font-semibold"}>+ New Space</button>
+        {chooseWorld && (
+          <div className="border rounded-2xl p-3 space-y-2 bg-blue-50 dark:bg-white/10" role="dialog" aria-label="Choisir un monde">
+            <p className="font-semibold text-sm">Choisir un monde</p>
+            <button onClick={() => { setWorld(1); setChooseWorld(false); }} className={btn + " bg-white dark:bg-white/15 font-semibold"}>Monde 1 — Bureau{world === 1 ? " (actif)" : ""}</button>
+            <button disabled className={btn + " opacity-50"}>Monde 2 — à venir</button>
+            <button disabled className={btn + " opacity-50"}>Monde 3 — à venir</button>
+            <button onClick={() => setChooseWorld(false)} className={btn}>Annuler</button>
+          </div>
+        )}
+        {["Espaces", "Library", "Modèles", "Connecteurs", "Amélioration", "Paramètres", "Documentation"].map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={btn + (tab === t ? " bg-blue-100 dark:bg-white/15 font-semibold" : "")}>{t}</button>
+        ))}
+        {tab === "Modèles" && MODELS.map((m) => <div key={m} className="px-3 py-2 text-sm border rounded-lg">{m}<span className="block text-xs opacity-60">Normal · Ultra · Max</span></div>)}
+        {tab === "Library" && <p className="text-sm px-2 opacity-70">Agents, tâches et ressources des expériences. Agents actuels : démonstration honnête.</p>}
+        {tab === "Espaces" && (
+          <div className="space-y-2 text-sm">
+            <p className="px-2 opacity-70">Choisis un monde. Donne une tâche via la mini barre flottante déplaçable.</p>
+            <button className={btn + " bg-blue-100 dark:bg-white/15 font-semibold"}>Monde 1 — Bureau (actif)</button>
+            <button disabled className={btn + " opacity-50"}>Monde 2 — à venir</button>
+            <button disabled className={btn + " opacity-50"}>Monde 3 — à venir</button>
+          </div>
+        )}
+        {tab === "Connecteurs" && (
+          <div className="text-sm px-2 space-y-2">
+            <p><b>Quantum MCP</b> — non branché aux agents démo. Voir docs/MCP-QUANTUM.md.</p>
+            <p><b>Plazmi</b> (mode supplémentaire, via plazmi-connect MIT) — monde insulaire où un agent a une maison et un jardin. État : <b>non connecté</b>, aucun faux succès. Connexion réelle : compte plazmi.gg, MCP <code>https://plazmi.gg/plugin/mcp</code> (OAuth, sans clé) ou <code>https://plazmi.gg/mcp</code> avec clé Plazmi. Voir docs/PLAZMI.md.</p>
+            <a className="underline text-[#1D4ED8]" href="https://plazmi.gg" target="_blank" rel="noreferrer">Ouvrir plazmi.gg</a>
+          </div>
+        )}
+        {tab === "Documentation" && <p className="text-sm px-2 opacity-70">Boucle : observer → noter → exporter → évaluer → améliorer prompt/modèle → retester. Voir docs/AMELIORATION-CONTINUE.md.</p>}
+        {tab === "Paramètres" && <p className="text-sm px-2 opacity-70">Thème selon l'appareil. Aucune donnée envoyée sans accord.</p>}
+        {tab === "Amélioration" && (
+          <div className="space-y-3 text-sm">
+            <div className="grid grid-cols-2 gap-2">
+              {[["Expériences", metrics.total], ["Réussite %", metrics.success], ["Erreurs", metrics.errors], ["Temps moy. ms", metrics.avgMs], ["Approbation %", metrics.approval], ["Usages outils notés", metrics.tools]].map(([k, v]) => (
+                <div key={k as string} className="border rounded-lg p-2"><b className="block text-lg">{v}</b>{k}</div>
+              ))}
+            </div>
+            <label className="flex gap-2 items-start"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); localStorage.setItem(CONSENT, e.target.checked ? "1" : "0"); }} /> J'autorise l'export local de mon feedback pour évaluation/entraînement futur. Rien n'est envoyé automatiquement.</label>
+            <div className="flex gap-2"><button onClick={() => setVariant("A")} className={btn + (variant === "A" ? " bg-blue-100" : "")}>Variante A</button><button onClick={() => setVariant("B")} className={btn + (variant === "B" ? " bg-blue-100" : "")}>Variante B</button></div>
+            <textarea value={promptA} onChange={(e) => setPromptA(e.target.value)} className="w-full border rounded-lg p-2" aria-label="Prompt A" />
+            <textarea value={promptB} onChange={(e) => setPromptB(e.target.value)} className="w-full border rounded-lg p-2" aria-label="Prompt B" />
+            <button onClick={exportJsonl} className={btn + " bg-[#1D4ED8] text-white"}>Exporter le feedback (JSONL)</button>
+            <h3 className="font-semibold">Journal d'expériences</h3>
+            {entries.length === 0 && <p className="opacity-60">Aucune tâche pour l'instant.</p>}
+            {entries.map((e) => (
+              <div key={e.id} className="border rounded-lg p-2 space-y-1">
+                <p><b>{e.agent}</b> · variante {e.variant} · {e.status}</p><p>{e.task}</p><p className="text-xs opacity-60">{e.tools}</p>
+                <div className="flex gap-2">
+                  <button aria-label="Pouce haut" onClick={() => patch(e.id, { rating: 1 })} className={e.rating === 1 ? "font-bold" : ""}>👍</button>
+                  <button aria-label="Pouce bas" onClick={() => patch(e.id, { rating: -1 })} className={e.rating === -1 ? "font-bold" : ""}>👎</button>
+                  <button onClick={() => patch(e.id, { status: "réussie", durationMs: Date.now() - e.ts })}>Réussie</button>
+                  <button onClick={() => patch(e.id, { status: "erreur", durationMs: Date.now() - e.ts })}>Erreur</button>
+                </div>
+                <input placeholder="Commentaire…" defaultValue={e.comment || ""} onBlur={(ev) => patch(e.id, { comment: ev.target.value })} className="w-full border rounded p-1" />
+              </div>
+            ))}
+          </div>
+        )}
+      </aside>
+      <section className="flex-1 relative min-w-0">
+        <iframe title="Monde virtuel des agents" src="/office" className="absolute inset-0 w-full h-full border-0" />
+        <div style={pos ? { left: pos.x, top: pos.y } : { right: 12, bottom: 12 }} className="fixed z-50 w-[280px] max-w-[86vw] rounded-2xl shadow-xl border bg-white dark:bg-[#151E32] p-2">
+          <div onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} className="cursor-move touch-none text-xs font-semibold px-1 pb-1 select-none">⠿ Parler aux agents (déplaçable)</div>
+          <div className="flex gap-2">
+            <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendTask()} placeholder="Donner une tâche…" className="flex-1 min-w-0 border rounded-full px-3 py-2 text-sm" />
+            <button onClick={sendTask} className="rounded-full bg-[#1D4ED8] text-white px-3 min-h-[40px]">Envoyer</button>
+          </div>
+          <p className="text-[11px] opacity-60 px-1 pt-1">Démo : tâche journalisée localement, vraie IA/MCP pas encore branchés.</p>
+        </div>
+      </section>
+    </div>
+  );
+}

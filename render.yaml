@@ -1,0 +1,16 @@
+# Gateway démo temps réel (agents de démonstration honnêtes, aucune vraie IA)
+# Frontend Next.js/PWA : Vercel, avec NEXT_PUBLIC_GATEWAY_URL=wss://<ce-service>.onrender.com
+services:
+  - type: web
+    name: labo-ai-gateway
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/demo-gateway-adapter.js
+    healthCheckPath: /
+    envVars:
+      - key: DEMO_ADAPTER_HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "20"
