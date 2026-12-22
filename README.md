@@ -363,3 +363,8 @@ Keep pull requests focused, run `npm run lint`, `npm run typecheck`, and `npm ru
 Shared editing expectations for this repository are described in [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md), including the boundary between Hermes3D and the backend it connects to, code placement conventions, office-stack distinctions, and documentation/test update expectations.
 
 Community expectations live in [`CODE_OF_CONDUCT.MD`](CODE_OF_CONDUCT.MD). Security reporting instructions live in [`SECURITY.md`](SECURITY.md).
+
+
+## Avertissement
+
+Utilisation entièrement sous la responsabilité de l'utilisateur, sans garantie. Nlox / Quantum décline toute responsabilité quant à l'usage de ce logiciel et aux actions des agents simulés ou connectés. Voir [AVERTISSEMENT.md](AVERTISSEMENT.md).
